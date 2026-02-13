@@ -1,0 +1,16 @@
+name = "blt-bid"
+main = "src/index.py"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["python_workers"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bid_tracker"
+# Replace with actual database_id after running: wrangler d1 create bid-tracker
+database_id = "REPLACE_ME"
+
+[vars]
+ENVIRONMENT = "production"
+
+[assets]
+directory = "./public"

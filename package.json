@@ -1,0 +1,24 @@
+{
+  "name": "blt-bid",
+  "version": "1.0.0",
+  "description": "BCH Bidding System for GitHub Issues - Cloudflare Python Worker",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create bid-tracker",
+    "db:init": "wrangler d1 execute bid-tracker --file=./schema.sql"
+  },
+  "keywords": [
+    "github",
+    "bitcoin-cash",
+    "bounty",
+    "bidding",
+    "cloudflare",
+    "workers"
+  ],
+  "author": "OWASP BLT",
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^4.64.0"
+  }
+}

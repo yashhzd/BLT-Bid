@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLT-Bid - BCH Bounty Bidding</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d1117; color: #c9d1d9; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        h1 { color: #58a6ff; margin-bottom: 8px; }
+        .subtitle { color: #8b949e; margin-bottom: 24px; }
+        .card { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+        .card h2 { color: #58a6ff; font-size: 16px; margin-bottom: 12px; }
+        input, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #c9d1d9; font-size: 14px; }
+        input { width: 100%; margin-bottom: 8px; }
+        button { background: #238636; border-color: #238636; cursor: pointer; font-weight: 600; }
+        button:hover { background: #2ea043; }
+        .issues-table { width: 100%; border-collapse: collapse; }
+        .issues-table th, .issues-table td { text-align: left; padding: 8px; border-bottom: 1px solid #21262d; }
+        .issues-table th { color: #8b949e; font-size: 12px; text-transform: uppercase; }
+        a { color: #58a6ff; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .amount { color: #3fb950; font-weight: 600; }
+        #result { margin-top: 12px; padding: 8px; border-radius: 4px; display: none; }
+        .success { background: #0d2818; border: 1px solid #238636; }
+        .error { background: #2d1117; border: 1px solid #f85149; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>BLT-Bid</h1>
+        <p class="subtitle">BCH bounty bidding for GitHub issues</p>
+
+        <div class="card">
+            <h2>Submit a Bid</h2>
+            <form id="bidForm">
+                <input type="url" id="issueUrl" placeholder="GitHub Issue URL (e.g. https://github.com/OWASP-BLT/BLT/issues/2092)" required>
+                <input type="text" id="username" placeholder="Your GitHub username" required>
+                <input type="number" id="amount" placeholder="Bid amount (BCH)" step="0.0001" min="0.0001" required>
+                <button type="submit">Place Bid</button>
+            </form>
+            <div id="result"></div>
+        </div>
+
+        <div class="card">
+            <h2>Active Bounties</h2>
+            <div id="issuesList">Loading...</div>
+        </div>
+    </div>
+
+    <script>
+        const API = window.location.origin;
+
+        document.getElementById('bidForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const result = document.getElementById('result');
+            try {
+                const res = await fetch(`${API}/api/bid`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        issue_url: document.getElementById('issueUrl').value,
+                        github_username: document.getElementById('username').value,
+                        amount_bch: parseFloat(document.getElementById('amount').value)
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    result.className = 'success';
+                    result.textContent = `Bid placed: ${data.bid_amount} BCH by @${data.username}`;
+                    result.style.display = 'block';
+                    loadIssues();
+                } else {
+                    result.className = 'error';
+                    result.textContent = data.error;
+                    result.style.display = 'block';
+                }
+            } catch (err) {
+                result.className = 'error';
+                result.textContent = err.message;
+                result.style.display = 'block';
+            }
+        });
+
+        async function loadIssues() {
+            try {
+                const res = await fetch(`${API}/api/issues`);
+                const data = await res.json();
+                const container = document.getElementById('issuesList');
+
+                if (!data.issues || data.issues.length === 0) {
+                    container.innerHTML = '<p style="color: #8b949e">No active bounties yet. Submit the first bid above!</p>';
+                    return;
+                }
+
+                let html = '<table class="issues-table"><thead><tr><th>Issue</th><th>Highest Bid</th><th>Bids</th><th>Badge</th></tr></thead><tbody>';
+                for (const issue of data.issues) {
+                    html += `<tr>
+                        <td><a href="${issue.github_url}" target="_blank">${issue.title || issue.github_url}</a></td>
+                        <td class="amount">${issue.highest_bid_bch.toFixed(4)} BCH</td>
+                        <td>${issue.bid_count}</td>
+                        <td><img src="${API}/api/badge/${issue.id}" alt="bounty badge"></td>
+                    </tr>`;
+                }
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (err) {
+                document.getElementById('issuesList').innerHTML = `<p style="color: #f85149">Error: ${err.message}</p>`;
+            }
+        }
+
+        loadIssues();
+    </script>
+</body>
+</html>
